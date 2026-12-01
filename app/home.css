@@ -1,0 +1,159 @@
+.home {
+  --home-line: #6c2438;
+  --home-muted: #e0cfd1;
+  background: radial-gradient(ellipse at 100% 15%, #300a16, transparent 42%), #15060b;
+  color: var(--cream);
+}
+
+.home h2 { margin-bottom: .65rem; }
+.home h1 em, .home h2 em { display: block; color: var(--gold); }
+.home p { color: var(--home-muted); }
+.home svg { width: 1.65rem; height: 1.65rem; flex: none; }
+.home [id] { scroll-margin-top: 1rem; }
+.home :where(a, button, input, select):focus-visible { outline-color: var(--gold); }
+
+.home-hero {
+  background:
+    linear-gradient(147deg, transparent 70%, #6c24384d calc(70% + 1px), #260812 calc(70% + 2px), transparent),
+    linear-gradient(37deg, transparent 18%, #6c243859 calc(18% + 1px), #290b1550 calc(18% + 2px), transparent 40%);
+  border-bottom: 1px solid var(--home-line);
+}
+
+.home-hero-grid {
+  display: grid;
+  grid-template-columns: 1.03fr 1fr;
+  gap: clamp(1.75rem, 5vw, 4.5rem);
+  align-items: center;
+  padding-block: clamp(2.5rem, 5.5vw, 5.25rem);
+}
+
+.home-hero h1 {
+  font-size: clamp(2.75rem, 5.25vw, 4.65rem);
+  font-weight: 600;
+  letter-spacing: -.045em;
+}
+
+.home-hero p { max-width: 29rem; font-size: 1.075rem; }
+.home-hero .button { margin-top: 1.2rem; }
+.home-hero-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; }
+.home-panel { border: 1px solid var(--home-line); border-radius: .8rem; background: linear-gradient(145deg, #310b17, #210910); }
+.home-panel:is(a):hover { border-color: var(--gold); }
+
+.home-hero-guide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: clamp(1rem, 2.5vw, 2rem) .75rem .7rem;
+  font: 600 clamp(1.8rem, 3.65vw, 3.25rem)/1 Georgia, serif;
+  text-align: center;
+  color: var(--gold);
+}
+
+.home-hero-guide svg {
+  width: min(78%, 9rem);
+  height: auto;
+  color: #ae4c61;
+  stroke-width: .65;
+}
+
+.home-photo { position: relative; overflow: hidden; border-radius: .75rem; }
+.home-photo img { object-fit: cover; }
+.home-hero-photo { aspect-ratio: .81; }
+.home-hero-tip { display: flex; align-items: center; gap: .65rem; padding: .85rem; line-height: 1.25; }
+.home-hero-tip svg, .home-steps svg, .home-search svg, .home-service-icon, .home-checklist svg { color: var(--gold); }
+
+.home-steps {
+  display: grid;
+  grid-template-columns: 1fr 2.5fr;
+  gap: 1.75rem;
+  align-items: center;
+  padding-block: 1.7rem;
+  border-bottom: 1px solid var(--home-line);
+}
+
+.home-steps h2 { margin: 0; }
+.home-steps ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; }
+.home-steps li { display: flex; align-items: center; gap: .65rem; line-height: 1.35; }
+.home-steps svg { width: 2rem; height: 2rem; }
+
+.home-services {
+  display: grid;
+  grid-template-columns: minmax(11rem, 1fr) minmax(0, 3.3fr);
+  gap: 1.6rem;
+  padding-block: clamp(2rem, 5vw, 3.75rem);
+}
+
+.home-section-intro h2::after, .home-checklist h2::after {
+  content: '';
+  display: block;
+  width: 2.75rem;
+  height: 2px;
+  margin-top: .8rem;
+  background: #b64b61;
+}
+
+.home-section-intro p { max-width: 25rem; }
+.home-search { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; margin-bottom: 1rem; }
+.home-search-field { position: relative; flex: 1 1 13rem; min-width: 0; }
+.home-search-field svg { position: absolute; inset-inline-start: .8rem; top: 50%; width: 1.2rem; height: 1.2rem; transform: translateY(-50%); pointer-events: none; }
+.home-search input[type="search"], .home-search select {
+  min-height: 2.85rem;
+  border: 1px solid #a94d61;
+  border-radius: .45rem;
+  background: #220a13;
+  color: var(--cream);
+  font: 400 1rem/1.3 system-ui, sans-serif;
+  color-scheme: dark;
+}
+
+.home-search input[type="search"] { padding-inline-start: 2.5rem; }
+.home-search input::placeholder { color: var(--home-muted); opacity: 1; }
+.home-location { max-width: 100%; }
+.home-clear { color: var(--gold); padding: .5rem; text-decoration: underline; }
+.home-service-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
+.home-service { display: flex; flex-direction: column; align-items: center; padding: 1.15rem .9rem 1rem; text-align: center; overflow-wrap: anywhere; }
+.home-service-icon { display: grid; place-items: center; width: 3.6rem; height: 3.6rem; margin-bottom: .8rem; background: radial-gradient(circle at top, #65172d, #390d1b); border: 1px solid #842a43; border-radius: 50%; }
+.home-service-icon svg { width: 1.95rem; height: 1.95rem; }
+.home-service h3 { font-size: clamp(1.18rem, 1.85vw, 1.55rem); margin: 0; }
+.home-service p { font-size: .95rem; }
+.home-service .home-service-location { font-size: .78rem; margin: .5rem 0 0; }
+.home-service a { color: var(--gold); font-size: .9rem; font-weight: 650; margin-top: auto; padding-block: .5rem; }
+.home-service a:hover { text-decoration: underline; }
+.home p.notice { color: #4d351a; }
+
+.home-preparation { display: grid; grid-template-columns: 2fr 1fr; gap: 1rem; padding-bottom: clamp(2rem, 5vw, 3.75rem); }
+.home-checklist { display: grid; grid-template-columns: 1fr 1.1fr; gap: 1.2rem; padding: 1rem; }
+.home-checklist > div:first-child { align-self: center; padding: .6rem; }
+.home-checklist ul { margin-top: 1.15rem; }
+.home-checklist li { display: flex; align-items: center; gap: .55rem; margin-block: .6rem; }
+.home-checklist li svg { width: 1.2rem; height: 1.2rem; }
+.home-checklist-photo { min-height: 13rem; }
+.home-help { padding: clamp(1.25rem, 3vw, 2.2rem); }
+.home-help svg { width: 3.25rem; height: 3.25rem; margin-bottom: .75rem; color: #c45d73; stroke-width: .8; }
+.home-help h2 { font-size: clamp(1.65rem, 3vw, 2.15rem); }
+
+@media (max-width: 900px) {
+  .home-services { grid-template-columns: 1fr; gap: .85rem; }
+  .home-section-intro h2 em { display: inline; }
+}
+
+@media (max-width: 700px) {
+  .home-hero-grid, .home-steps, .home-preparation { grid-template-columns: 1fr; }
+  .home-hero h1 { font-size: clamp(2.45rem, 9vw, 4.25rem); }
+  .home-hero-panels { width: min(100%, 28rem); }
+  .home-hero-guide { font-size: clamp(1.6rem, 7vw, 2.75rem); }
+  .home-hero-guide svg { width: min(65%, 7rem); }
+  .home-steps { gap: 1rem; }
+}
+
+@media (max-width: 560px) {
+  .home-steps ol, .home-service-grid, .home-checklist { grid-template-columns: 1fr; }
+  .home-steps li { min-height: 2rem; }
+  .home-checklist-photo { min-height: 0; aspect-ratio: 4 / 3; }
+}
+
+@media (max-width: 420px) {
+  .home-hero-tip { flex-direction: column; align-items: flex-start; }
+}

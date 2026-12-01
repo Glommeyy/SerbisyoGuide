@@ -1,0 +1,99 @@
+@media screen {
+  html:has(.account-page),
+  body:has(.account-page) {
+    background-color: #210910;
+  }
+
+  body:has(.account-page) {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  #content:has(> .account-page) {
+    flex: 1 0 auto;
+    display: grid;
+  }
+}
+
+.account-page {
+  display: grid;
+  color: var(--cream);
+  background:
+    linear-gradient(147deg, transparent 70%, #6c24384d calc(70% + 1px), #260812 calc(70% + 2px), transparent),
+    radial-gradient(ellipse at 100% 15%, #300a16, transparent 55%),
+    #15060b;
+  border-top: 1px solid #49202d;
+}
+
+.account-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 30rem);
+  align-items: center;
+  gap: clamp(2rem, 7vw, 6rem);
+  padding-block: clamp(2rem, 7vw, 6rem);
+}
+
+.account-intro .eyebrow, .account-intro em { color: var(--gold); }
+.account-intro h1 {
+  font-size: clamp(2.6rem, 6vw, 4.65rem);
+  font-weight: 600;
+  letter-spacing: -.04em;
+}
+
+.account-intro em { display: block; }
+.account-intro p:not(.eyebrow) { color: #e0cfd1; max-width: 29rem; font-size: 1.05rem; }
+
+.account-panel {
+  padding: clamp(1rem, 4vw, 2rem);
+  border: 1px solid #6c2438;
+  border-radius: .8rem;
+  background: linear-gradient(145deg, #310b17, #210910);
+  box-shadow: 0 1rem 2.5rem #0004;
+  overflow-wrap: anywhere;
+}
+
+.account-panel h2 { font-size: clamp(1.75rem, 4vw, 2.35rem); }
+.account-panel :where(a, button, input):focus-visible { outline-color: var(--gold); }
+
+.account-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .3rem;
+  padding: .3rem;
+  margin-bottom: 1.5rem;
+  border: 1px solid #874053;
+  border-radius: .55rem;
+  background: #1b080f;
+}
+
+.account-switch a {
+  display: grid;
+  place-items: center;
+  min-height: 2.65rem;
+  padding: .35rem;
+  border-radius: .3rem;
+  font-size: .9rem;
+  font-weight: 650;
+  text-align: center;
+}
+
+.account-switch a[aria-current] { background: var(--gold); color: var(--dark); }
+.account-switch a[aria-current]:hover { text-decoration: none; }
+.account-form { margin-top: 1.25rem; gap: 1rem; }
+.account-form input:not([type=checkbox]) {
+  min-height: 2.85rem;
+  border-color: #a45b6d;
+  border-radius: .35rem;
+  background: #1b080f;
+  color: var(--cream);
+  color-scheme: dark;
+  font-size: 1rem;
+}
+
+.account-form .button { width: 100%; margin-top: .2rem; }
+
+@media (max-width: 800px) {
+  .account-layout { width: min(30rem, calc(100% - 2rem)); grid-template-columns: minmax(0, 1fr); }
+}

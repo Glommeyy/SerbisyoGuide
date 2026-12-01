@@ -1,0 +1,129 @@
+.service-detail {
+  --service-border: #6c2438;
+  --service-muted: #e0cfd1;
+  color: var(--cream);
+  background: radial-gradient(ellipse at 100% 15%, #300a16, transparent 42%), #15060b;
+}
+
+.service-intro {
+  padding-block: clamp(1.6rem, 4vw, 3.5rem) clamp(1.5rem, 3vw, 2.4rem);
+  border-block: 1px solid #49202d;
+  background: linear-gradient(148deg, transparent 70%, #6c24384d calc(70% + 1px), #260812 calc(70% + 2px), transparent);
+}
+
+.service-intro .eyebrow, .service-intro .back-link, .service-guide li::marker { color: var(--gold); }
+.service-intro .back-link { font-weight: 650; }
+.service-intro h1 { font-weight: 600; letter-spacing: -.035em; overflow-wrap: anywhere; }
+.service-intro .lede, .service-guide p, .service-guide li { color: var(--service-muted); }
+
+.service-demo {
+  width: fit-content;
+  margin: 1.2rem 0 0;
+  padding: .45rem .75rem;
+  border-inline-start: 2px solid var(--gold);
+  background: #36121f;
+  font-size: .9rem;
+}
+
+.service-content { padding-block: clamp(1.5rem, 4vw, 3rem) clamp(2rem, 6vw, 4rem); }
+.service-content .detail-grid { gap: clamp(1rem, 3vw, 1.65rem); margin-top: 0; }
+.service-guide, .checklist-paper { min-width: 0; overflow-wrap: anywhere; }
+
+.service-guide {
+  padding: clamp(1rem, 3vw, 1.7rem);
+  border: 1px solid var(--service-border);
+  border-radius: .8rem;
+  background: linear-gradient(145deg, #310b17, #210910);
+}
+
+.service-guide h2 { font-size: clamp(1.45rem, 3vw, 1.85rem); }
+.service-guide h2:not(:first-child) { border-top: 1px solid var(--service-border); padding-top: 1.25rem; }
+
+.checklist-paper {
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid #ddc6a9;
+  border-top: .35rem solid var(--gold);
+  border-radius: .35rem;
+  background: #fffaf0;
+  color: #38222a;
+  box-shadow: 0 .35rem 0 -.15rem #ac8b78, 0 .7rem 0 -.35rem #725049, 0 .9rem 1.5rem #0005;
+}
+
+.checklist-paper h2 { margin-bottom: 1.25rem; color: var(--dark); }
+.checklist-paper fieldset { min-inline-size: 0; }
+.checklist-settings { padding: .75rem; border: 1px solid #ddc6a9; border-radius: .35rem; background: #f7ecda; }
+.checklist-settings legend { margin: 0; padding-inline: .35rem; color: var(--dark); }
+.checklist-paper select { min-width: 0; border-color: #ac8b78; background: #fffdf7; font-size: 1rem; color: inherit; }
+.checklist-paper progress {
+  display: block;
+  height: .5rem;
+  appearance: none;
+  border: 0;
+  border-radius: .25rem;
+  overflow: hidden;
+  background: #ebdbc6;
+}
+
+.checklist-paper progress::-webkit-progress-bar { background: #ebdbc6; }
+.checklist-paper progress::-webkit-progress-value { background: var(--wine); }
+.checklist-paper progress::-moz-progress-bar { background: var(--wine); }
+.checklist-paper .checklist-toolbar { margin-block: 1rem .7rem; align-items: center; }
+.checklist-toolbar p { margin-block: 0; }
+
+.checklist-lines {
+  margin-top: 1rem;
+  padding-inline-start: clamp(.55rem, 2vw, 1rem);
+  border-inline-start: 2px solid #d6a0a3;
+}
+
+.checklist-paper .check-item {
+  padding-block: .8rem;
+  border-color: #ded3c3;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.checklist-paper .check-item:has(input:checked) { color: var(--wine); }
+.checklist-paper .check-item:hover { background: #f7ecda; }
+.checklist-paper .check-item input { width: 1.2rem; height: 1.2rem; }
+.checklist-paper .check-item small { margin-top: .2rem; font-size: .9rem; }
+.checklist-print-box { display: none; }
+.checklist-paper .checklist-actions { margin-bottom: 0; gap: .55rem; }
+.checklist-actions .button { max-width: 100%; text-align: center; }
+
+@media (max-width: 460px) {
+  .checklist-settings .two-col { grid-template-columns: 1fr; }
+}
+
+@media print {
+  .service-detail, .service-intro, .service-demo, .service-guide, .checklist-paper, .checklist-paper .check-item:hover {
+    background: #fff;
+    color: #222;
+    box-shadow: none;
+  }
+
+  .service-detail .frame { width: 100%; }
+  .service-intro, .service-guide, .checklist-paper { padding: 0; border: 0; }
+  .service-content { padding-block: 1rem 0; }
+  .service-intro h1 { font-size: 26pt; }
+  .service-intro .eyebrow, .service-intro .lede, .service-guide p, .service-guide li, .service-guide li::marker,
+  .checklist-paper h2, .checklist-paper .check-item:has(input:checked) { color: #222; }
+  .service-guide { margin-top: 1.25rem; }
+  .service-guide h2:not(:first-child) { border-color: #aaa; }
+  .service-detail h2 { break-after: avoid; }
+  .checklist-lines { border-color: #aaa; }
+  .checklist-paper .check-item { break-inside: avoid; border-color: #ccc; }
+  .checklist-paper .check-item input { display: none; }
+  .checklist-print-box {
+    display: grid;
+    place-items: center;
+    flex: 0 0 1rem;
+    height: 1rem;
+    margin-top: .22rem;
+    border: 1px solid #333;
+    font-size: .8rem;
+    line-height: 1;
+  }
+
+  .check-item input:checked + .checklist-print-box::before { content: '✓'; }
+}
