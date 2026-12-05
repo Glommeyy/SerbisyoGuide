@@ -3,13 +3,16 @@ const assert = require('node:assert/strict')
 const {readFileSync} = require('node:fs')
 const {resolve} = require('node:path')
 const {runInNewContext} = require('node:vm')
+const {createElement} = require('react')
+const {renderToStaticMarkup} = require('react-dom/server')
+const jsx = require('react/jsx-runtime')
 const ts = require('typescript')
 
 function load(path, imports, env = {}) {
   const filename = resolve(__dirname, '..', path)
   const source = readFileSync(filename, 'utf8')
   const {outputText} = ts.transpileModule(source, {
-    compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022},
+    compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX},
   })
   const exports = {}
   runInNewContext(outputText, {
@@ -100,7 +103,7 @@ test('password reset requests use the existing email callback and the same notic
       const destination = new URL(error.message, site)
       assert.equal(destination.pathname, '/account')
       assert.equal(destination.searchParams.get('mode'), 'reset')
-      assert.match(destination.searchParams.get('message'), /^If an account uses that email/)
+      assert.equal(destination.searchParams.get('feedback'), 'reset-requested')
       assert.equal(destination.searchParams.get('service'), serviceId)
       return true
     })
@@ -129,6 +132,7 @@ test('the email callback opens the password form only after a recovery exchange'
       assert.equal(cookies[0][2].httpOnly, true)
     } else {
       assert.equal(destination.pathname, `/services/${serviceId}`)
+      assert.equal(destination.searchParams.get('feedback'), 'account-confirmed')
       assert.equal(cookies.length, 0)
     }
   }
@@ -161,13 +165,13 @@ test('the password update requires the same recovery session and matching passwo
     const form = new FormData()
     form.set('password', 'example-password')
     form.set('confirmPassword', confirmation)
-    await assert.rejects(updatePassword(form), shouldUpdate ? /Password\+updated/ : /mode=(reset|update-password)/)
+    await assert.rejects(updatePassword(form), shouldUpdate ? /feedback=password-updated/ : /mode=(reset|update-password)/)
     assert.equal(updated, Number(shouldUpdate))
     assert.equal(cleared, shouldUpdate)
   }
 })
 
-test('successful sign-in and immediate sign-up use the checklist or homepage destination', async () => {
+test('successful sign-in and immediate sign-up carry feedback to the checklist or homepage', async () => {
   const {signIn, signUp} = load('app/account/actions.ts', {
     'next/headers': {cookies: async () => ({})},
     'next/navigation': {redirect: path => {throw new Error(path)}},
@@ -181,8 +185,52 @@ test('successful sign-in and immediate sign-up use the checklist or homepage des
     const form = new FormData()
     if (id !== null) form.set('service', id)
     const destination = id === serviceId ? `/services/${serviceId}` : '/'
-    for (const action of [signIn, signUp]) await assert.rejects(action(form), {message: destination})
+    await assert.rejects(signIn(form), {message: `${destination}?feedback=signed-in`})
+    await assert.rejects(signUp(form), {message: `${destination}?feedback=account-created`})
   }
+})
+
+test('failed sign-in and both sign-out outcomes carry feedback to the appropriate page', async () => {
+  for (const signOutError of [null, {code: 'unexpected_failure'}]) {
+    const {signIn, signOut} = load('app/account/actions.ts', {
+      'next/headers': {cookies: async () => ({})},
+      'next/navigation': {redirect: path => {throw new Error(path)}},
+      '@/lib/account': account,
+      '@/lib/database': {database: async () => ({auth: {
+        signInWithPassword: async () => ({error: {code: 'invalid_credentials'}}),
+        signOut: async () => ({error: signOutError}),
+      }})},
+    })
+    const form = new FormData()
+    form.set('service', serviceId)
+    await assert.rejects(signIn(form), {message: `/account?service=${serviceId}&feedback=sign-in-failed`})
+    await assert.rejects(signOut(), {message: signOutError ? '/account?feedback=sign-out-failed' : '/?feedback=signed-out'})
+  }
+})
+
+test('feedback banners distinguish status and errors and ignore unknown feedback codes', () => {
+  const {FeedbackBanner} = load('components/status-banner.tsx', {
+    'react/jsx-runtime': jsx, '@/lib/feedback': require('../lib/feedback.ts'),
+  })
+  const render = feedback => renderToStaticMarkup(createElement(FeedbackBanner, {feedback}))
+  assert.match(render('signed-in'), /notice--success[^>]*role="status"[^>]*>.*Signed in successfully/)
+  assert.match(render('sign-in-failed'), /notice--error[^>]*role="alert"[^>]*>.*Could not sign in/)
+  assert.match(render('reset-requested'), /notice--info[^>]*role="status"[^>]*>.*If an account uses that email/)
+  assert.equal(render('constructor'), '')
+  assert.equal(render(['signed-in', 'signed-out']), '')
+})
+
+test('a pending submit button is disabled and announces the current action', () => {
+  let pending = false
+  const {SubmitButton} = load('components/submit-button.tsx', {
+    'react/jsx-runtime': jsx, 'react-dom': {useFormStatus: () => ({pending})},
+  })
+  const render = () => renderToStaticMarkup(createElement(SubmitButton, {pendingLabel: 'Signing in…'}, 'Sign in'))
+  assert.match(render(), /<button[^>]*>Sign in<\/button>/)
+  assert.doesNotMatch(render(), /disabled|data-pending/)
+  pending = true
+  assert.match(render(), /<button[^>]*disabled[^>]*data-pending="true"[^>]*>Signing in…<\/button>/)
+  assert.match(render(), /<span[^>]*role="status"[^>]*>Signing in…<\/span>/)
 })
 
 test('a checklist registration returns to the same checklist after email confirmation', async () => {
@@ -200,7 +248,7 @@ test('a checklist registration returns to the same checklist after email confirm
   }, {SITE_URL: site})
   const form = new FormData()
   form.set('service', serviceId)
-  await assert.rejects(signUp(form), /Check\+your\+email/)
+  await assert.rejects(signUp(form), /feedback=confirm-email/)
   assert.equal(confirmationUrl.pathname, '/auth/callback')
   confirmationUrl.searchParams.set('code', 'confirmation-code')
   const callback = loadCallback(async code => {
@@ -208,7 +256,7 @@ test('a checklist registration returns to the same checklist after email confirm
     return {error: null}
   })
   const response = await callback({url: confirmationUrl.href, nextUrl: confirmationUrl})
-  assert.equal(response.headers.get('location'), `${site}/services/${serviceId}`)
+  assert.equal(response.headers.get('location'), `${site}/services/${serviceId}?feedback=account-confirmed`)
 })
 
 test('confirmation sends missing or invalid checklist IDs home and preserves the failure notice', async () => {
@@ -219,7 +267,7 @@ test('confirmation sends missing or invalid checklist IDs home and preserves the
     const destination = new URL(headers.get('location'))
     assert.equal(destination.origin, site)
     assert.equal(destination.pathname, query.startsWith('code=expired') ? '/account' : '/')
-    if (query.startsWith('code=expired')) assert.match(destination.searchParams.get('message'), /^Confirmation failed\./)
+    assert.equal(destination.searchParams.get('feedback'), query.startsWith('code=expired') ? 'confirmation-failed' : 'account-confirmed')
   }
 })
 

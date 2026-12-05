@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
         const verified = await db.auth.getClaims(data.session.access_token)
         const sessionId = recoverySessionId(verified.data?.claims)
         if (!sessionId) {
-          return NextResponse.redirect(new URL(accountPath(service, {mode: 'reset', message: 'Could not verify the reset link. Request a new one.'}), request.url))
+          return NextResponse.redirect(new URL(accountPath(service, {mode: 'reset', feedback: 'reset-link-invalid'}), request.url))
         }
         const response = NextResponse.redirect(new URL(accountPath(service, {mode: 'update-password'}), request.url))
         response.cookies.set(passwordRecoveryCookie, sessionId, {
@@ -21,8 +21,8 @@ export async function GET(request: NextRequest) {
         })
         return response
       }
-      return NextResponse.redirect(new URL(checklistDestination(service), request.url))
+      return NextResponse.redirect(new URL(checklistDestination(service, 'account-confirmed'), request.url))
     }
   }
-  return NextResponse.redirect(new URL(accountPath(service, {message: 'Confirmation failed. Open the email link in the browser where you requested it, or request a new link.'}), request.url))
+  return NextResponse.redirect(new URL(accountPath(service, {feedback: 'confirmation-failed'}), request.url))
 }

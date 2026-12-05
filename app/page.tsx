@@ -1,7 +1,9 @@
 import Link from 'next/link'
 import Image from 'next/image'
+import { FeedbackBanner, StatusBanner } from '@/components/status-banner'
 import { database } from '@/lib/database'
 import { directorySelection, selection, type ServiceDirectoryEntry } from '@/lib/catalog'
+import type { FeedbackParams } from '@/lib/feedback'
 import { matchesService } from '@/lib/resident'
 import { HomeIcon, serviceIcon } from './home-icons'
 import './home.css'
@@ -14,7 +16,7 @@ const visitSteps = [
 
 const preparation = ['Know the requirements', 'Bring complete documents', 'Confirm office hours']
 
-export default async function Home({searchParams}: { searchParams: Promise<{q?: string; barangay?: string}> }) {
+export default async function Home({searchParams}: { searchParams: Promise<FeedbackParams & {q?: string; barangay?: string}> }) {
   const params = await searchParams
   const query = typeof params.q === 'string' ? params.q.slice(0,150) : ''
   const barangay = typeof params.barangay === 'string' ? params.barangay : ''
@@ -26,6 +28,7 @@ export default async function Home({searchParams}: { searchParams: Promise<{q?: 
   const locations = [...new Map(all.flatMap(s => s.barangays ? [[s.barangays.id, s.barangays] as const] : [])).values()]
   const matches = all.filter(s => (!barangay || s.barangay_id === barangay) && matchesService(s, query))
   return <main className="home">
+    <div className="frame"><FeedbackBanner feedback={params.feedback} /></div>
     <section className="home-hero">
       <div className="frame home-hero-grid">
         <div>
@@ -69,7 +72,7 @@ export default async function Home({searchParams}: { searchParams: Promise<{q?: 
           <button className="button gold">Search</button>
           {(query || barangay) && <Link className="home-clear" href="/#services">Clear</Link>}
         </form>
-        {!db ? <p className="notice">Configure Supabase and load the catalog to display services.</p> : result?.error ? <p className="notice">The service catalog could not load. Please try again.</p> : !matches.length ? <p className="notice">{all.length ? 'No services match this search.' : 'No services are published yet.'}</p> :
+        {!db ? <StatusBanner tone="error">Configure Supabase and load the catalog to display services.</StatusBanner> : result?.error ? <StatusBanner tone="error">The service catalog could not load. Please try again.</StatusBanner> : !matches.length ? <StatusBanner tone="info">{all.length ? 'No services match this search.' : 'No services are published yet.'}</StatusBanner> :
           <div className="home-service-grid">{matches.map(s => <article key={s.id} className="home-panel home-service">
             <div className="home-service-icon"><HomeIcon name={serviceIcon(s.name)} /></div>
             <h3>{s.name}</h3>

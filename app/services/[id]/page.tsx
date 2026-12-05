@@ -1,22 +1,25 @@
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { Checklist } from '@/components/checklist'
+import { FeedbackBanner, StatusBanner } from '@/components/status-banner'
 import { asService, isUuid, selection, type Progress } from '@/lib/catalog'
 import { session } from '@/lib/database'
+import type { FeedbackParams } from '@/lib/feedback'
 import './service.css'
 
-export default async function ServicePage({params}: {params:Promise<{id:string}>}) {
-  const {id} = await params
+export default async function ServicePage({params, searchParams}: {params:Promise<{id:string}>; searchParams:Promise<FeedbackParams>}) {
+  const [{id}, {feedback}] = await Promise.all([params, searchParams])
   if (!isUuid(id)) notFound()
   const {db, user} = await session()
-  if (!db) return <main className="frame section"><p className="notice">Configure Supabase to view services.</p></main>
+  if (!db) return <main className="frame section"><StatusBanner tone="error">Configure Supabase to view services.</StatusBanner></main>
   if (!user) redirect('/account?service=' + id)
   const {data, error} = await db.from('services').select(selection).eq('id',id).eq('published',true).maybeSingle()
-  if (error) return <main className="frame section"><p className="notice">Could not load this service. Try again.</p></main>
+  if (error) return <main className="frame section"><StatusBanner tone="error">Could not load this service. Try again.</StatusBanner></main>
   if (!data) notFound()
   const service = asService(data)
   const progress = await db.from('checklist_progress').select('service_revision,answers,checked_ids').eq('service_id',id).eq('user_id',user.id).maybeSingle()
   return <main className="service-detail">
+    <div className="frame"><FeedbackBanner feedback={feedback} /></div>
     <header className="service-intro">
       <div className="frame">
         <Link className="back-link no-print" href="/#services">← All services</Link>
@@ -28,7 +31,7 @@ export default async function ServicePage({params}: {params:Promise<{id:string}>
       </div>
     </header>
     <div className="frame service-content">
-      {progress?.error && <p className="notice no-print">Saved progress could not load. Reload before saving over it.</p>}
+      {progress?.error && <StatusBanner tone="error">Saved progress could not load. Reload before saving over it.</StatusBanner>}
       <div className="detail-grid">
         <Checklist key={service.revision} service={service} progress={(progress?.data ?? undefined) as Progress | undefined} progressError={Boolean(progress?.error)} />
         <aside className="service-guide">

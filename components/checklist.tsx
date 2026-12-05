@@ -4,6 +4,8 @@ import { useState, useTransition } from 'react'
 import { applicable, purposes, type Answers, type Progress, type Service } from '@/lib/catalog'
 import { filterProgress } from '@/lib/resident'
 import { saveProgress } from '@/app/services/[id]/actions'
+import { StatusBanner } from './status-banner'
+import type { FeedbackTone } from '@/lib/feedback'
 
 const defaults: Answers = {firstTime:'first-time',category:'adult',visitor:'self',purpose:'general'}
 
@@ -12,8 +14,11 @@ export function Checklist({service, progress, progressError}: {service:Service; 
   const [answers, setAnswers] = useState<Answers>(current ? progress.answers : defaults)
   const [checked, setChecked] = useState<string[]>(filterProgress(service,progress))
   const [filter, setFilter] = useState('all')
-  const [message, setMessage] = useState(current ? 'Saved checklist loaded.' : progress ? 'This service was updated. Review the new checklist before saving.' : '')
-  const [pending, startTransition] = useTransition()
+  const [status, setStatus] = useState<{tone: FeedbackTone; message: string} | null>(current
+    ? {tone: 'info', message: 'Saved checklist loaded.'}
+    : progress ? {tone: 'info', message: 'This service was updated. Review the new checklist before saving.'} : null)
+  const [saving, startSave] = useTransition()
+  const [copying, startCopy] = useTransition()
   const items = applicable(service,answers)
   const prepared = items.filter(item => checked.includes(item.id)).length
   const visible = items.filter(item => filter === 'all' || (filter === 'prepared') === checked.includes(item.id))
@@ -23,16 +28,29 @@ export function Checklist({service, progress, progressError}: {service:Service; 
     const allowed = new Set(applicable(service,next).map(item => item.id))
     setAnswers(next)
     setChecked(ids => ids.filter(id => allowed.has(id)))
-    setMessage('')
+    setStatus(null)
   }
 
   function save() {
-    startTransition(async () => {
+    setStatus(null)
+    startSave(async () => {
       try {
         const result = await saveProgress(service.id, service.revision, answers, checked)
-        setMessage(result.error ?? 'Progress saved to your account.')
+        setStatus(result.error ? {tone: 'error', message: result.error} : {tone: 'success', message: 'Progress saved to your account.'})
       } catch {
-        setMessage('Could not save progress. Check your connection and try again.')
+        setStatus({tone: 'error', message: 'Could not save progress. Check your connection and try again.'})
+      }
+    })
+  }
+
+  function copy() {
+    setStatus(null)
+    startCopy(async () => {
+      try {
+        await navigator.clipboard.writeText(checklistText())
+        setStatus({tone: 'success', message: 'Checklist copied.'})
+      } catch {
+        setStatus({tone: 'error', message: 'Could not copy the checklist. You can download it instead.'})
       }
     })
   }
@@ -54,7 +72,7 @@ export function Checklist({service, progress, progressError}: {service:Service; 
 
   return <section className="checklist-paper" id="checklist" aria-labelledby="checklist-title">
     <h2 id="checklist-title">Requirements checklist</h2>
-    <fieldset disabled={pending}>
+    <fieldset disabled={saving || copying}>
       <fieldset className="checklist-settings no-print">
         <legend>Personalize your checklist</legend>
         <div className="two-col form-stack">
@@ -74,22 +92,20 @@ export function Checklist({service, progress, progressError}: {service:Service; 
           <input type="checkbox" checked={checked.includes(item.id)} onChange={e => {
             const isChecked = e.target.checked
             setChecked(ids => isChecked ? [...ids,item.id] : ids.filter(id => id !== item.id))
-            setMessage('')
+            setStatus(null)
           }} />
           <span className="checklist-print-box" aria-hidden="true" />
           <span><strong>{item.name}</strong>{item.note && <small>{item.note}</small>}</span>
         </label>)}
       </div>
       <div className="button-row checklist-actions no-print">
-        <button type="button" className="button" onClick={save} disabled={progressError}>{pending ? 'Saving...' : 'Save progress'}</button>
+        <button type="button" className="button" onClick={save} disabled={progressError} data-pending={saving || undefined}>{saving ? 'Saving…' : 'Save progress'}</button>
         <button type="button" className="button outline" onClick={() => window.print()}>Print / Save PDF</button>
         <button type="button" className="button outline" onClick={download}>Download checklist</button>
-        <button type="button" className="button outline" onClick={async () => {
-          try { await navigator.clipboard.writeText(checklistText()); setMessage('Checklist copied.') }
-          catch { setMessage('Could not copy the checklist. You can download it instead.') }
-        }}>Copy checklist</button>
+        <button type="button" className="button outline" onClick={copy} data-pending={copying || undefined}>{copying ? 'Copying…' : 'Copy checklist'}</button>
       </div>
     </fieldset>
-    {message && <p className="notice no-print" role="status">{message}</p>}
+    <span className="sr-only no-print" role="status">{saving ? 'Saving progress…' : copying ? 'Copying checklist…' : ''}</span>
+    {status && <StatusBanner tone={status.tone}>{status.message}</StatusBanner>}
   </section>
 }

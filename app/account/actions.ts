@@ -17,10 +17,10 @@ export async function signIn(form: FormData) {
   const service = checklistServiceId(form.get('service'))
   const email = String(form.get('email') ?? '').trim()
   const password = String(form.get('password') ?? '')
-  if (!db) redirect(accountPath(service, {message: 'Database configuration is missing.'}))
+  if (!db) redirect(accountPath(service, {feedback: 'account-unavailable'}))
   const {error} = await db.auth.signInWithPassword({email, password})
-  if (error) redirect(accountPath(service, {message: 'Could not sign in. Check your email and password.'}))
-  redirect(checklistDestination(service))
+  if (error) redirect(accountPath(service, {feedback: 'sign-in-failed'}))
+  redirect(checklistDestination(service, 'signed-in'))
 }
 
 export async function signUp(form: FormData) {
@@ -28,26 +28,26 @@ export async function signUp(form: FormData) {
   const service = checklistServiceId(form.get('service'))
   const email = String(form.get('email') ?? '').trim()
   const password = String(form.get('password') ?? '')
-  if (!db) redirect(accountPath(service, {register: true, message: 'Database configuration is missing.'}))
+  if (!db) redirect(accountPath(service, {register: true, feedback: 'account-unavailable'}))
   const {error, data} = await db.auth.signUp({email, password, options: {emailRedirectTo: emailCallback(service)}})
   if (error) {
-    const message = error.code === 'weak_password' ? error.message : 'Could not register. Please try again.'
-    redirect(accountPath(service, {register: true, message}))
+    const feedback = error.code === 'weak_password' ? 'weak-password' : 'registration-failed'
+    redirect(accountPath(service, {register: true, feedback}))
   }
-  if (data.session) redirect(checklistDestination(service))
-  redirect(accountPath(service, {message: 'Check your email to confirm your account.'}))
+  if (data.session) redirect(checklistDestination(service, 'account-created'))
+  redirect(accountPath(service, {feedback: 'confirm-email'}))
 }
 
 export async function requestPasswordReset(form: FormData) {
   const service = checklistServiceId(form.get('service'))
   const email = form.get('email')
   if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+$/.test(email.trim()) || email.length > 254) {
-    redirect(accountPath(service, {mode: 'reset', message: 'Enter a valid email address.'}))
+    redirect(accountPath(service, {mode: 'reset', feedback: 'invalid-email'}))
   }
   const db = await database()
-  if (!db) redirect(accountPath(service, {mode: 'reset', message: 'Database configuration is missing.'}))
+  if (!db) redirect(accountPath(service, {mode: 'reset', feedback: 'account-unavailable'}))
   await db.auth.resetPasswordForEmail(email.trim(), {redirectTo: emailCallback(null)})
-  redirect(accountPath(service, {mode: 'reset', message: 'If an account uses that email, you’ll receive a reset link. Check your inbox and spam folder.'}))
+  redirect(accountPath(service, {mode: 'reset', feedback: 'reset-requested'}))
 }
 
 export async function updatePassword(form: FormData) {
@@ -57,29 +57,28 @@ export async function updatePassword(form: FormData) {
   const marker = store.get(passwordRecoveryCookie)?.value
   const verified = db && marker ? await db.auth.getClaims() : null
   if (!db || !marker || recoverySessionId(verified?.data?.claims) !== marker) {
-    redirect(accountPath(service, {mode: 'reset', message: 'Open your reset link or request a new one.'}))
+    redirect(accountPath(service, {mode: 'reset', feedback: 'reset-link-required'}))
   }
 
   const password = form.get('password')
   if (typeof password !== 'string' || !password || password !== form.get('confirmPassword')) {
-    redirect(accountPath(service, {mode: 'update-password', message: 'Enter the same new password in both fields.'}))
+    redirect(accountPath(service, {mode: 'update-password', feedback: 'passwords-do-not-match'}))
   }
   const {error} = await db.auth.updateUser({password})
   if (error) {
-    const message = error.code === 'weak_password' || error.code === 'same_password'
-      ? 'Choose a stronger password that is different from your current password.'
-      : 'Could not update your password. Try again or request a new reset link.'
-    redirect(accountPath(service, {mode: 'update-password', message}))
+    const feedback = error.code === 'weak_password' || error.code === 'same_password' ? 'password-rejected' : 'password-update-failed'
+    redirect(accountPath(service, {mode: 'update-password', feedback}))
   }
 
   store.set(passwordRecoveryCookie, '', {path: '/account', maxAge: 0})
   await db.auth.signOut()
-  redirect(accountPath(service, {message: 'Password updated. Sign in with your new password.'}))
+  redirect(accountPath(service, {feedback: 'password-updated'}))
 }
 
 export async function signOut() {
   const db = await database()
-  const result = await db?.auth.signOut({scope:'local'})
-  if (result?.error) redirect('/account?message=Could+not+sign+out.+Please+try+again.')
-  redirect('/')
+  if (!db) redirect(accountPath(null, {feedback: 'account-unavailable'}))
+  const {error} = await db.auth.signOut({scope:'local'})
+  if (error) redirect(accountPath(null, {feedback: 'sign-out-failed'}))
+  redirect('/?feedback=signed-out')
 }

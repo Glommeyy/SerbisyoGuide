@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ServiceAssistant } from '@/components/service-assistant'
+import { SubmitButton } from '@/components/submit-button'
 import { session } from '@/lib/database'
 import { signOut } from './account/actions'
 import './globals.css'
@@ -22,7 +23,7 @@ export default async function Layout({children}: {children: React.ReactNode}) {
       </nav>
       {user ? (
         <form action={signOut}>
-          <button className="button gold header-account" type="submit">Sign out</button>
+          <SubmitButton className="button gold header-account" pendingLabel="Signing out…">Sign out</SubmitButton>
         </form>
       ) : (
         <Link className="button gold header-account" href="/account">Sign in</Link>

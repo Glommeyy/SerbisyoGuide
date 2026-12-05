@@ -1,4 +1,5 @@
 import { isUuid } from './catalog'
+import type { FeedbackCode } from './feedback'
 
 export const passwordRecoveryCookie = 'serbisyo-password-recovery'
 
@@ -11,16 +12,17 @@ export function checklistServiceId(value: unknown) {
   return typeof value === 'string' && isUuid(value) ? value : null
 }
 
-export function checklistDestination(value: unknown) {
+export function checklistDestination(value: unknown, feedback?: FeedbackCode) {
   const service = checklistServiceId(value)
-  return service ? `/services/${service}` : '/'
+  const path = service ? `/services/${service}` : '/'
+  return feedback ? `${path}?feedback=${feedback}` : path
 }
 
-export function accountPath(service: string | null, options: {register?: boolean; mode?: 'reset' | 'update-password'; message?: string} = {}) {
+export function accountPath(service: string | null, options: {register?: boolean; mode?: 'reset' | 'update-password'; feedback?: FeedbackCode} = {}) {
   const params = new URLSearchParams()
   if (service) params.set('service', service)
   if (options.register) params.set('mode', 'register')
   if (options.mode) params.set('mode', options.mode)
-  if (options.message) params.set('message', options.message)
+  if (options.feedback) params.set('feedback', options.feedback)
   return params.size ? '/account?' + params : '/account'
 }

@@ -121,7 +121,6 @@
 .home-service .home-service-location { font-size: .78rem; margin: .5rem 0 0; }
 .home-service a { color: var(--gold); font-size: .9rem; font-weight: 650; margin-top: auto; padding-block: .5rem; }
 .home-service a:hover { text-decoration: underline; }
-.home p.notice { color: #4d351a; }
 
 .home-preparation { display: grid; grid-template-columns: 2fr 1fr; gap: 1rem; padding-bottom: clamp(2rem, 5vw, 3.75rem); }
 .home-checklist { display: grid; grid-template-columns: 1fr 1.1fr; gap: 1.2rem; padding: 1rem; }

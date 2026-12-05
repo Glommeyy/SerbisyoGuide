@@ -38,7 +38,7 @@ export async function saveService(_:FormResult, form:FormData):Promise<FormResul
   revalidatePath('/')
   revalidatePath('/admin')
   if (id) revalidatePath('/services/' + id)
-  redirect('/admin?message=Service+saved')
+  redirect('/admin?feedback=service-saved')
 }
 
 export async function deleteService(_:FormResult, form:FormData):Promise<FormResult> {
@@ -51,5 +51,5 @@ export async function deleteService(_:FormResult, form:FormData):Promise<FormRes
   revalidatePath('/')
   revalidatePath('/admin')
   revalidatePath('/services/' + id)
-  redirect('/admin?message=Service+deleted')
+  redirect('/admin?feedback=service-deleted')
 }

@@ -57,6 +57,24 @@ legend { font-weight: 650; margin-bottom: .5rem; }
 .check-item small,.admin-list small { display: block; }
 .is-filtered { display: none; }
 .notice { background: #fff5dc; border: 1px solid #ecd39b; color: #4d351a; padding: .8rem 1rem; border-radius: .3rem; margin-block: 1rem; }
+.notice--success { background: #edf8ef; border-color: #a4c9aa; color: #214e2b; }
+.notice--error { background: #fff0f0; border-color: #dbabab; color: #7b2433; }
+.notice--loading { display: flex; align-items: center; gap: .65rem; }
+.loading-indicator, .button[data-pending]::before {
+  content: '';
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  border: .14em solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: loading-spin .8s linear infinite;
+}
+@keyframes loading-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .loading-indicator, .button[data-pending]::before { animation: none; }
+}
 .step-list { list-style: decimal; margin-left: 1.6rem; }
 .step-list li { padding: .3rem .15rem; }
 aside h2:not(:first-child) { margin-top: 1.5rem; }
