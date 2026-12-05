@@ -8,7 +8,7 @@ const {renderToStaticMarkup} = require('react-dom/server')
 const jsx = require('react/jsx-runtime')
 const ts = require('typescript')
 
-function load(path, imports, env = {}) {
+function load(path, imports, env = {}, globals = {}) {
   const filename = resolve(__dirname, '..', path)
   const source = readFileSync(filename, 'utf8')
   const {outputText} = ts.transpileModule(source, {
@@ -19,7 +19,7 @@ function load(path, imports, env = {}) {
     exports, require: name => {
       assert.ok(Object.hasOwn(imports, name), `Unexpected import ${name} in ${path}`)
       return imports[name]
-    }, process: {env}, Response, URL, URLSearchParams,
+    }, process: {env}, Response, URL, URLSearchParams, crypto: globalThis.crypto, ...globals,
   }, {filename})
   return exports
 }
@@ -208,16 +208,54 @@ test('failed sign-in and both sign-out outcomes carry feedback to the appropriat
   }
 })
 
-test('feedback banners distinguish status and errors and ignore unknown feedback codes', () => {
+function mountToast() {
+  const effects = []
+  const timers = []
+  const cleared = []
+  const stateUpdates = []
+  const viewport = {}
+  const {StatusToast} = load('components/status-toast.tsx', {
+    'react/jsx-runtime': jsx,
+    react: {
+      useState: initial => [initial === null ? viewport : initial, value => stateUpdates.push([initial, value])],
+      useEffect: effect => effects.push(effect),
+    },
+    'react-dom': {createPortal: (content, target) => {
+      assert.equal(target, viewport)
+      return content
+    }},
+  }, {}, {window: {
+    setTimeout: (handler, delay) => (timers.push({handler, delay}), timers.length),
+    clearTimeout: id => cleared.push(id),
+  }})
+  return {StatusToast, effects, timers, cleared, stateUpdates}
+}
+
+test('redirect feedback renders in dismissible severity-specific notifications and ignores unknown codes', () => {
+  const {StatusToast} = mountToast()
   const {FeedbackBanner} = load('components/status-banner.tsx', {
-    'react/jsx-runtime': jsx, '@/lib/feedback': require('../lib/feedback.ts'),
+    'react/jsx-runtime': jsx, '@/lib/feedback': require('../lib/feedback.ts'), './status-toast': {StatusToast},
   })
   const render = feedback => renderToStaticMarkup(createElement(FeedbackBanner, {feedback}))
-  assert.match(render('signed-in'), /notice--success[^>]*role="status"[^>]*>.*Signed in successfully/)
-  assert.match(render('sign-in-failed'), /notice--error[^>]*role="alert"[^>]*>.*Could not sign in/)
-  assert.match(render('reset-requested'), /notice--info[^>]*role="status"[^>]*>.*If an account uses that email/)
+  assert.match(render('signed-in'), /status-toast--success.*role="status"[^>]*>.*Signed in successfully/)
+  assert.match(render('sign-in-failed'), /status-toast--error.*role="alert"[^>]*>.*Could not sign in/)
+  assert.match(render('reset-requested'), /status-toast--info.*role="status"[^>]*>.*If an account uses that email/)
+  assert.match(render('signed-in'), /aria-label="Dismiss notification"/)
   assert.equal(render('constructor'), '')
   assert.equal(render(['signed-in', 'signed-out']), '')
+})
+
+test('notifications schedule brief dismissal and cancel the timer on cleanup', () => {
+  for (const [tone, duration] of [['success', 4000], ['info', 5500], ['error', 6500]]) {
+    const {StatusToast, effects, timers, cleared, stateUpdates} = mountToast()
+    renderToStaticMarkup(createElement(StatusToast, {tone}, 'Example message'))
+    const cleanup = effects[1]()
+    assert.equal(timers[0].delay, duration)
+    timers[0].handler()
+    assert.deepEqual(stateUpdates, [[true, false]])
+    cleanup()
+    assert.deepEqual(cleared, [1])
+  }
 })
 
 test('a pending submit button is disabled and announces the current action', () => {

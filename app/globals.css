@@ -60,6 +60,64 @@ legend { font-weight: 650; margin-bottom: .5rem; }
 .notice--success { background: #edf8ef; border-color: #a4c9aa; color: #214e2b; }
 .notice--error { background: #fff0f0; border-color: #dbabab; color: #7b2433; }
 .notice--loading { display: flex; align-items: center; gap: .65rem; }
+.status-toast-viewport {
+  --toast-left: max(1rem, env(safe-area-inset-left));
+  --toast-right: max(1rem, env(safe-area-inset-right));
+  position: fixed;
+  z-index: 50;
+  left: var(--toast-left);
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  width: min(25rem, calc(100% - var(--toast-left) - var(--toast-right) - 5rem));
+  display: grid;
+  gap: .55rem;
+  pointer-events: none;
+}
+.status-toast {
+  --toast-accent: var(--gold);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: .65rem;
+  align-items: center;
+  padding: .5rem .5rem .5rem .75rem;
+  border: 1px solid #815c3b;
+  border-left: .2rem solid var(--toast-accent);
+  border-radius: .65rem;
+  background: linear-gradient(120deg, var(--dark), #270b16);
+  box-shadow: 0 .65rem 1.7rem #21091045;
+  color: var(--cream);
+  font-size: .875rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+  animation: toast-enter .18s ease-out both;
+}
+.status-toast--success { --toast-accent: #b9ddbb; }
+.status-toast--error { --toast-accent: #ffc5c0; }
+.status-toast-icon {
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  aspect-ratio: 1;
+  border: 1px solid var(--toast-accent);
+  border-radius: 50%;
+  color: var(--toast-accent);
+  font-weight: 750;
+  line-height: 1;
+}
+.status-toast-close {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: .4rem;
+  color: var(--cream);
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.status-toast-close:hover { background: #fff7f220; }
+.status-toast-close:focus-visible { outline-color: var(--gold); outline-offset: 0; }
+@keyframes toast-enter { from { opacity: 0; transform: translateY(.4rem); } }
 .loading-indicator, .button[data-pending]::before {
   content: '';
   display: inline-block;
@@ -73,7 +131,7 @@ legend { font-weight: 650; margin-bottom: .5rem; }
 }
 @keyframes loading-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
-  .loading-indicator, .button[data-pending]::before { animation: none; }
+  .status-toast, .loading-indicator, .button[data-pending]::before { animation: none; }
 }
 .step-list { list-style: decimal; margin-left: 1.6rem; }
 .step-list li { padding: .3rem .15rem; }

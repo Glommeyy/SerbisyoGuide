@@ -19,7 +19,7 @@ export default async function ServicePage({params, searchParams}: {params:Promis
   const service = asService(data)
   const progress = await db.from('checklist_progress').select('service_revision,answers,checked_ids').eq('service_id',id).eq('user_id',user.id).maybeSingle()
   return <main className="service-detail">
-    <div className="frame"><FeedbackBanner feedback={feedback} /></div>
+    <FeedbackBanner feedback={feedback} />
     <header className="service-intro">
       <div className="frame">
         <Link className="back-link no-print" href="/#services">← All services</Link>

@@ -28,7 +28,7 @@ export default async function Home({searchParams}: { searchParams: Promise<Feedb
   const locations = [...new Map(all.flatMap(s => s.barangays ? [[s.barangays.id, s.barangays] as const] : [])).values()]
   const matches = all.filter(s => (!barangay || s.barangay_id === barangay) && matchesService(s, query))
   return <main className="home">
-    <div className="frame"><FeedbackBanner feedback={params.feedback} /></div>
+    <FeedbackBanner feedback={params.feedback} />
     <section className="home-hero">
       <div className="frame home-hero-grid">
         <div>

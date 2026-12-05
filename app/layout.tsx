@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ServiceAssistant } from '@/components/service-assistant'
+import { ToastViewport } from '@/components/status-toast'
 import { SubmitButton } from '@/components/submit-button'
 import { session } from '@/lib/database'
 import { signOut } from './account/actions'
@@ -34,6 +35,7 @@ export default async function Layout({children}: {children: React.ReactNode}) {
       <Link className="brand" href="/"><span className="brand-mark" aria-hidden="true">SG</span><span>Serbisyo<span className="brand-accent">Guide</span><small>Barangay service companion · Panabo City</small></span></Link>
       <p>Confirm requirements, fees, and office hours with your barangay before visiting.</p>
     </div></footer>
+    <ToastViewport />
     <ServiceAssistant key={user?.id ?? "guest"} />
   </body></html>
 }

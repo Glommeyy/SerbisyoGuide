@@ -5,6 +5,7 @@ import { applicable, purposes, type Answers, type Progress, type Service } from 
 import { filterProgress } from '@/lib/resident'
 import { saveProgress } from '@/app/services/[id]/actions'
 import { StatusBanner } from './status-banner'
+import { StatusToast } from './status-toast'
 import type { FeedbackTone } from '@/lib/feedback'
 
 const defaults: Answers = {firstTime:'first-time',category:'adult',visitor:'self',purpose:'general'}
@@ -14,9 +15,9 @@ export function Checklist({service, progress, progressError}: {service:Service; 
   const [answers, setAnswers] = useState<Answers>(current ? progress.answers : defaults)
   const [checked, setChecked] = useState<string[]>(filterProgress(service,progress))
   const [filter, setFilter] = useState('all')
-  const [status, setStatus] = useState<{tone: FeedbackTone; message: string} | null>(current
-    ? {tone: 'info', message: 'Saved checklist loaded.'}
-    : progress ? {tone: 'info', message: 'This service was updated. Review the new checklist before saving.'} : null)
+  const [status, setStatus] = useState<{tone: Exclude<FeedbackTone, 'loading'>; message: string; inline?: boolean} | null>(current
+    ? {tone: 'info', message: 'Saved checklist loaded.', inline: true}
+    : progress ? {tone: 'info', message: 'This service was updated. Review the new checklist before saving.', inline: true} : null)
   const [saving, startSave] = useTransition()
   const [copying, startCopy] = useTransition()
   const items = applicable(service,answers)
@@ -106,6 +107,8 @@ export function Checklist({service, progress, progressError}: {service:Service; 
       </div>
     </fieldset>
     <span className="sr-only no-print" role="status">{saving ? 'Saving progress…' : copying ? 'Copying checklist…' : ''}</span>
-    {status && <StatusBanner tone={status.tone}>{status.message}</StatusBanner>}
+    {status && (status.inline
+      ? <StatusBanner tone={status.tone}>{status.message}</StatusBanner>
+      : <StatusToast tone={status.tone}>{status.message}</StatusToast>)}
   </section>
 }
