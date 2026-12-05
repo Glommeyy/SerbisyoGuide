@@ -79,8 +79,97 @@ function loadCallback(exchangeCodeForSession) {
   }).GET
 }
 
+test('password reset requests use the existing email callback and the same notice for any address', async () => {
+  const requests = []
+  const {requestPasswordReset} = load('app/account/actions.ts', {
+    'next/headers': {cookies: async () => ({})},
+    'next/navigation': {redirect: path => {throw new Error(path)}},
+    '@/lib/account': account,
+    '@/lib/database': {database: async () => ({auth: {
+      resetPasswordForEmail: async (email, {redirectTo}) => {
+        requests.push([email, redirectTo])
+        return {error: email.startsWith('unknown') ? {code: 'user_not_found'} : null}
+      },
+    }})},
+  }, {SITE_URL: site})
+  for (const email of ['resident@example.com', 'unknown@example.com']) {
+    const form = new FormData()
+    form.set('email', email)
+    form.set('service', serviceId)
+    await assert.rejects(requestPasswordReset(form), error => {
+      const destination = new URL(error.message, site)
+      assert.equal(destination.pathname, '/account')
+      assert.equal(destination.searchParams.get('mode'), 'reset')
+      assert.match(destination.searchParams.get('message'), /^If an account uses that email/)
+      assert.equal(destination.searchParams.get('service'), serviceId)
+      return true
+    })
+  }
+  assert.deepEqual(requests, ['resident@example.com', 'unknown@example.com'].map(email => [email, `${site}/auth/callback`]))
+})
+
+test('the email callback opens the password form only after a recovery exchange', async () => {
+  for (const redirectType of ['recovery', null]) {
+    const cookies = []
+    const url = new URL(`/auth/callback?code=verified&service=${serviceId}`, site)
+    const {GET} = load('app/auth/callback/route.ts', {
+      'next/server': {NextResponse: {redirect: destination => ({destination, cookies: {set: (...args) => cookies.push(args)}})}},
+      '@/lib/account': account,
+      '@/lib/database': {database: async () => ({auth: {
+        exchangeCodeForSession: async () => ({data: {redirectType, session: {access_token: 'verified-token'}}, error: null}),
+        getClaims: async token => ({data: {claims: {session_id: token === 'verified-token' ? 'verified-session' : null, amr: [{method: 'recovery'}]}}, error: null}),
+      }})},
+    })
+    const {destination} = await GET({url: url.href, nextUrl: url})
+    if (redirectType === 'recovery') {
+      assert.equal(destination.pathname, '/account')
+      assert.equal(destination.searchParams.get('mode'), 'update-password')
+      assert.equal(destination.searchParams.get('service'), serviceId)
+      assert.equal(cookies[0][1], 'verified-session')
+      assert.equal(cookies[0][2].httpOnly, true)
+    } else {
+      assert.equal(destination.pathname, `/services/${serviceId}`)
+      assert.equal(cookies.length, 0)
+    }
+  }
+})
+
+test('the password update requires the same recovery session and matching passwords', async () => {
+  for (const [marker, method, confirmation, shouldUpdate] of [
+    [undefined, 'recovery', 'example-password', false],
+    ['previous-session', 'recovery', 'example-password', false],
+    ['verified-session', 'password', 'example-password', false],
+    ['verified-session', 'recovery', 'different-password', false],
+    ['verified-session', 'recovery', 'example-password', true],
+  ]) {
+    let updated = 0
+    let cleared = false
+    const {updatePassword} = load('app/account/actions.ts', {
+      'next/headers': {cookies: async () => ({get: () => marker && {value: marker}, set: () => {cleared = true}})},
+      'next/navigation': {redirect: path => {throw new Error(path)}},
+      '@/lib/account': account,
+      '@/lib/database': {database: async () => ({auth: {
+        getClaims: async () => ({data: {claims: {session_id: 'verified-session', amr: [{method}]}}, error: null}),
+        updateUser: async ({password}) => {
+          assert.equal(password, 'example-password')
+          updated++
+          return {error: null}
+        },
+        signOut: async () => ({error: null}),
+      }})},
+    }, {SITE_URL: site})
+    const form = new FormData()
+    form.set('password', 'example-password')
+    form.set('confirmPassword', confirmation)
+    await assert.rejects(updatePassword(form), shouldUpdate ? /Password\+updated/ : /mode=(reset|update-password)/)
+    assert.equal(updated, Number(shouldUpdate))
+    assert.equal(cleared, shouldUpdate)
+  }
+})
+
 test('successful sign-in and immediate sign-up use the checklist or homepage destination', async () => {
   const {signIn, signUp} = load('app/account/actions.ts', {
+    'next/headers': {cookies: async () => ({})},
     'next/navigation': {redirect: path => {throw new Error(path)}},
     '@/lib/account': account,
     '@/lib/database': {database: async () => ({auth: {
@@ -99,6 +188,7 @@ test('successful sign-in and immediate sign-up use the checklist or homepage des
 test('a checklist registration returns to the same checklist after email confirmation', async () => {
   let confirmationUrl
   const {signUp} = load('app/account/actions.ts', {
+    'next/headers': {cookies: async () => ({})},
     'next/navigation': {redirect: path => {throw new Error(path)}},
     '@/lib/account': account,
     '@/lib/database': {database: async () => ({auth: {

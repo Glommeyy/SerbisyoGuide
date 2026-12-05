@@ -93,6 +93,8 @@
 }
 
 .account-form .button { width: 100%; margin-top: .2rem; }
+.account-form-link { display: inline-block; margin-top: .85rem; color: var(--gold); text-decoration: underline; }
+.account-form .account-form-link { justify-self: start; margin-top: 0; }
 
 @media (max-width: 800px) {
   .account-layout { width: min(30rem, calc(100% - 2rem)); grid-template-columns: minmax(0, 1fr); }

@@ -30,6 +30,7 @@ Editing a service creates a new checklist revision. When a resident opens an upd
 - `npm run build` builds the application for deployment.
 - On a development database with the migration and seed applied, run `psql -v ON_ERROR_STOP=1 -f supabase/tests/catalog.sql` with your connection configuration. The test transaction rolls back its changes.
 - For hosted acceptance, create two residents and one administrator. Verify registration, email confirmation, sign-in/out, checklist reload in a second browser, resident-by-resident separation, staff CRUD, and public visibility after publication.
+- To verify password reset, use **Forgot password?** on the account page. Open the email in the same browser, set a new password, and sign in with it. Reset emails use the existing `/auth/callback` allowlist entry and the Supabase Reset Password template's default `{{ .ConfirmationURL }}` link. Configure custom SMTP in Supabase to deliver reset emails to users outside the project team.
 
 ## Service assistant
 
