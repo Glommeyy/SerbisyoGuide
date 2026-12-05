@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { processingTimeReply } from '@/lib/processing-time'
+import { routeQuestion } from '@/lib/assistant-routing'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import './service-assistant.css'
 
@@ -78,9 +78,9 @@ export function ServiceAssistant() {
     if (pending || !submitted) return
     setQuestion('')
     setMessages(previous => [...previous, {kind:'question', text:submitted}])
-    const processingTime = processingTimeReply(submitted)
-    if (processingTime) {
-      setMessages(previous => [...previous, {kind:'reply', reply:{kind:processingTime}}])
+    const route = routeQuestion(submitted)
+    if (route.kind === 'processing-time') {
+      setMessages(previous => [...previous, {kind:'reply', reply:{kind:route.reply}}])
       return
     }
     setPending(true)

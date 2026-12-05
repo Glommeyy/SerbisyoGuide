@@ -1,20 +1,9 @@
 const {test} = require('node:test')
 const assert = require('node:assert/strict')
-const {classifyWithOllama, residencyEvidence, asksResidencyDuration} = require('../lib/kerwin-model.ts')
+const {classifyWithOllama} = require('../lib/kerwin-model.ts')
 
 const catalog = [{id:'indigency',name:'Certificate of Indigency',barangays:{name:'Test barangay'}}]
 const question = 'ilang taon member nang baranggay ang need para makakuha nang indigency?'
-
-test('recognizes the reported residency question when the model is unavailable', () => {
-  assert.equal(asksResidencyDuration(question),true)
-  assert.equal(asksResidencyDuration('Ilang taon dapat ang aplikante?'),false)
-})
-
-test('answers with the exact verified residency rule or returns no evidence', () => {
-  assert.equal(residencyEvidence('Minimum residency: six months. Bring a valid ID.'),'Minimum residency: six months.')
-  assert.equal(residencyEvidence('Confirm eligibility with the barangay.'),null)
-  assert.equal(residencyEvidence('For residents, the certificate is valid for 6 months.'),null)
-})
 
 test('calls Ollama with only the question and the allowed service names and accepts structured routing', async () => {
   const call = async (url, options) => {

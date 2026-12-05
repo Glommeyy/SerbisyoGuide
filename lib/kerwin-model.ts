@@ -1,6 +1,6 @@
 type Candidate = {id: string; name: string; barangays: {name: string} | null}
 type Intent = 'requirements' | 'residency-duration' | 'eligibility' | 'refer'
-type Classification = {intent: Intent; serviceId: string | null}
+export type Classification = {intent: Intent; serviceId: string | null}
 
 const intents = ['requirements', 'residency-duration', 'eligibility', 'refer'] as const
 
@@ -55,20 +55,4 @@ export async function classifyWithOllama(
   } catch {
     return null
   }
-}
-
-export function asksResidencyDuration(question: string) {
-  const hasDuration = /\b(?:ilang|gaano katagal|how long|how many|minimum|at least|pinakamaikli)\b/i.test(question)
-  const hasResidency = /\b(?:member|miyembro|residen\w*|liv(?:e|ed|ing)|(?:naka)?tira|naninirahan|paninirahan)\b/i.test(question)
-  return hasDuration && hasResidency
-}
-
-export function residencyEvidence(eligibility: string) {
-  const statements = eligibility.match(/[^.!?\n]+[.!?]?/g) ?? []
-  const answers = statements.filter(line =>
-    /\b(?:residen\w*|liv(?:e|ed|ing)|paninirahan|naninirahan|(?:naka)?tira)\b/i.test(line) &&
-    /\b(?:minimum|at least|must|required|kailangan|dapat|hindi bababa)\b/i.test(line) &&
-    /\b(?:years?|months?|weeks?|days?|taon|buwan|linggo|araw|duration|period)\b/i.test(line) &&
-    !/\b(?:valid for|expires?|confirm|ask|tanungin|kumpirmahin)\b/i.test(line))
-  return answers.length === 1 ? answers[0].trim() : null
 }

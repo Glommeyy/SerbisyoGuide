@@ -1,8 +1,8 @@
+import { resolveCatalogQuestion, routeQuestion } from '@/lib/assistant-routing'
 import { conditions, type Service } from '@/lib/catalog'
 import { database } from '@/lib/database'
 import { findGuidance } from '@/lib/service-assistant'
-import { processingTimeReply } from '@/lib/processing-time'
-import { asksResidencyDuration, classifyWithOllama, residencyEvidence } from '@/lib/kerwin-model'
+import { classifyWithOllama } from '@/lib/kerwin-model'
 
 export async function POST(request: Request) {
   let body: unknown
@@ -16,8 +16,9 @@ export async function POST(request: Request) {
     return Response.json({kind:'invalid'}, {status:400})
   }
 
-  const processingTime = processingTimeReply(body.question)
-  if (processingTime) return Response.json({kind:processingTime})
+  const route = routeQuestion(body.question)
+  if (route.kind === 'refer') return Response.json(route)
+  if (route.kind === 'processing-time') return Response.json({kind:route.reply})
 
   try {
     const db = await database()
@@ -34,17 +35,12 @@ export async function POST(request: Request) {
     const candidates = data.filter(service => service.requirements.length > 0)
     const baseline = findGuidance(body.question, candidates)
     const classification = await classifyWithOllama(body.question, candidates, process.env.KERWIN_OLLAMA_MODEL)
-    const residencyQuestion = asksResidencyDuration(body.question) || classification?.intent === 'residency-duration'
-    if (classification?.intent === 'refer' && !residencyQuestion) return Response.json({kind:'refer'})
+    const decision = resolveCatalogQuestion(body.question, baseline, candidates, classification)
+    if (decision.kind === 'refer') return Response.json(decision)
 
-    const modelMatch = candidates.find(service => service.id === classification?.serviceId)
-    if (baseline && modelMatch && baseline.id !== modelMatch.id) return Response.json({kind:'refer'})
-    const service = baseline ?? modelMatch
-    if (!service) return Response.json({kind:'refer'})
-
-    if (residencyQuestion || classification?.intent === 'eligibility') {
-      const evidence = residencyQuestion ? residencyEvidence(service.eligibility) : service.eligibility
-      return Response.json({kind:'answer', service:{id:service.id,name:service.name}, evidence})
+    const {service} = decision
+    if (decision.kind === 'answer') {
+      return Response.json({kind:'answer', service:{id:service.id,name:service.name}, evidence:decision.evidence})
     }
     return Response.json({kind:'match', service:{
       id:service.id, name:service.name, description:service.description, barangay:service.barangays?.name,
